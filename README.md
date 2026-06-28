@@ -73,6 +73,14 @@ The default run writes to `outputs/demo`:
 - `scenario_arrays.npz`: compressed arrays for partner-side map rendering.
 - `scenario_maps.png`: static diagnostic map for model verification.
 
+## Documentation
+
+- `docs/project_report.md`: detailed course project report.
+- `docs/model_design.md`: model structure and subsystem design.
+- `docs/data_contract.md`: output data contract for Web/map integration.
+- `docs/evaluation_and_system_engineering.md`: evaluation system, scoring logic,
+  and systems-engineering methods used in the project.
+
 ## Suggested Division With A Web Partner
 
 This repository should own:
