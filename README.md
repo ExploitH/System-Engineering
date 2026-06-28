@@ -42,6 +42,17 @@ course-appropriate model with similar system ideas.
 python run_demo.py --scenario extreme --output-dir outputs/demo
 ```
 
+## 交互式可视化驾驶舱
+
+先生成示例数据，再启动本地可视化服务：
+
+```powershell
+python run_demo.py --scenario extreme --output-dir outputs/demo
+python serve_dashboard.py --host 0.0.0.0 --port 8765 --output-dir outputs/demo
+```
+
+随后在浏览器打开 `http://localhost:8765`。驾驶舱会把仓库输出文件封装成轻量 API，并通过在线 ECharts CDN 呈现交互式热力图、风险排行、资源保障、调度时间线、设施状态、策略评分、路线空间关系、避难安置和指挥行动清单。
+
 Useful alternatives:
 
 ```powershell

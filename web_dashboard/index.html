@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>洪水灾害智能决策驾驶舱</title>
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  </head>
+  <body>
+    <div class="ambient ambient-one"></div>
+    <div class="ambient ambient-two"></div>
+    <main class="shell">
+      <header class="hero panel reveal">
+        <section>
+          <p class="eyebrow">洪水灾害智能核心</p>
+          <h1>洪水灾害态势感知与应急决策驾驶舱</h1>
+          <p class="hero-copy">融合降雨、淹没、风险分区、资源调度与指挥策略，面向课程系统工程展示的交互式可视化界面。</p>
+          <div class="hero-actions">
+            <button id="refreshBtn" class="primary">刷新态势</button>
+            <button id="briefBtn" class="ghost">查看决策简报</button>
+          </div>
+        </section>
+        <aside class="scenario-card">
+          <label>情景</label>
+          <select id="scenarioSelect">
+            <option value="moderate">中等降雨</option>
+            <option value="heavy">强降雨</option>
+            <option value="extreme" selected>极端暴雨</option>
+            <option value="typhoon">台风暴雨</option>
+          </select>
+          <div class="form-grid">
+            <label>网格行数<input id="rowsInput" type="number" min="40" max="140" value="90" /></label>
+            <label>网格列数<input id="colsInput" type="number" min="40" max="140" value="90" /></label>
+            <label>区域种子<input id="seedInput" type="number" min="0" max="999999" value="42" /></label>
+            <label>降雨种子<input id="rainSeedInput" type="number" min="0" max="999999" value="2026" /></label>
+          </div>
+          <label>历时（小时）<input id="durationInput" type="range" min="1" max="24" step="0.5" value="6" /></label>
+          <div class="range-line"><span id="durationValue">6.0 h</span><span>实时重算模型</span></div>
+          <button id="runBtn" class="primary wide">运行新情景</button>
+          <p id="statusText" class="status">等待加载数据…</p>
+        </aside>
+      </header>
+
+      <section id="kpiGrid" class="kpi-grid reveal"></section>
+
+      <section class="dashboard-grid">
+        <article class="panel map-panel reveal">
+          <div class="panel-head">
+            <div><p class="eyebrow">空间栅格</p><h2>栅格态势热力图</h2></div>
+            <div class="segmented" id="layerTabs">
+              <button data-layer="depth_m" class="active">水深</button>
+              <button data-layer="hazard_index">风险</button>
+              <button data-layer="rainfall_mm">降雨</button>
+              <button data-layer="affected_people">人口</button>
+            </div>
+          </div>
+          <div id="gridChart" class="chart tall"></div>
+        </article>
+
+        <article class="panel reveal">
+          <div class="panel-head"><div><p class="eyebrow">风险分区</p><h2>高风险分区排行</h2></div></div>
+          <div id="riskChart" class="chart"></div>
+          <div id="zoneList" class="zone-list"></div>
+        </article>
+
+        <article class="panel reveal">
+          <div class="panel-head"><div><p class="eyebrow">资源保障</p><h2>资源供需与缺口</h2></div></div>
+          <div id="resourceChart" class="chart"></div>
+        </article>
+
+        <article class="panel reveal">
+          <div class="panel-head"><div><p class="eyebrow">任务调度</p><h2>调度任务时间轴</h2></div></div>
+          <div id="dispatchChart" class="chart"></div>
+        </article>
+
+        <article class="panel reveal">
+          <div class="panel-head"><div><p class="eyebrow">关键设施</p><h2>关键设施状态</h2></div></div>
+          <div id="facilityChart" class="chart"></div>
+        </article>
+
+        <article class="panel reveal">
+          <div class="panel-head"><div><p class="eyebrow">响应策略</p><h2>决策策略评分</h2></div></div>
+          <div id="strategyChart" class="chart"></div>
+        </article>
+      </section>
+
+      <section class="panel reveal">
+        <div class="panel-head"><div><p class="eyebrow">指挥队列</p><h2>优先行动清单</h2></div></div>
+        <div id="actionBoard" class="action-board"></div>
+      </section>
+
+      <section class="ops-grid">
+        <article class="panel reveal route-panel">
+          <div class="panel-head"><div><p class="eyebrow">路线几何</p><h2>调度路线与设施空间关系</h2></div></div>
+          <div id="routeChart" class="chart route-chart"></div>
+        </article>
+        <article class="panel reveal">
+          <div class="panel-head"><div><p class="eyebrow">避难安置</p><h2>避难所分配建议</h2></div></div>
+          <div id="shelterBoard" class="compact-list"></div>
+        </article>
+        <article class="panel reveal">
+          <div class="panel-head"><div><p class="eyebrow">仓库状态</p><h2>仓库可用资源</h2></div></div>
+          <div id="depotBoard" class="compact-list"></div>
+        </article>
+        <article class="panel reveal">
+          <div class="panel-head"><div><p class="eyebrow">触发规则</p><h2>决策触发规则</h2></div></div>
+          <div id="triggerBoard" class="trigger-board"></div>
+        </article>
+      </section>
+
+      <section class="panel reveal diagnostic-panel">
+        <div class="panel-head">
+          <div><p class="eyebrow">诊断地图</p><h2>模型静态诊断图</h2></div>
+          <a class="ghost link-button" href="/api/scenario-map" target="_blank" rel="noreferrer">打开原图</a>
+        </div>
+        <img id="diagnosticImage" src="/api/scenario-map" alt="模型静态诊断图" />
+      </section>
+    </main>
+
+    <dialog id="briefDialog">
+      <button id="closeBrief" class="close">×</button>
+      <h2>应急决策简报</h2>
+      <pre id="briefContent">加载中…</pre>
+    </dialog>
+
+    <div id="toast" class="toast"></div>
+    <script src="/assets/app.js"></script>
+  </body>
+</html>

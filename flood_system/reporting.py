@@ -8,11 +8,25 @@ import matplotlib
 
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.axes import Axes
+from matplotlib import font_manager
 import numpy as np
 import pandas as pd
 
 from .models import AllocationResult, DecisionResult, DispatchResult, FloodResult, ImpactResult, RainfallScenario, Region
 from .region import LAND_USE_CODES
+
+SCENARIO_LABELS = {"moderate": "中等降雨", "heavy": "强降雨", "extreme": "极端暴雨", "typhoon": "台风暴雨"}
+
+
+def _configure_chinese_font() -> None:
+    candidates = ["Noto Sans CJK SC", "Noto Sans CJK JP", "WenQuanYi Zen Hei", "Droid Sans Fallback", "DejaVu Sans"]
+    available = {font.name for font in font_manager.fontManager.ttflist}
+    for name in candidates:
+        if name in available:
+            plt.rcParams["font.sans-serif"] = [name, "DejaVu Sans"]
+            break
+    plt.rcParams["axes.unicode_minus"] = False
 
 
 def write_outputs(
@@ -106,54 +120,57 @@ def plot_scenario_maps(
     impact: ImpactResult,
     allocation: AllocationResult,
 ) -> None:
+    _configure_chinese_font()
     fig, axes = plt.subplots(2, 3, figsize=(16, 10), constrained_layout=True)
     extent = [0, region.dem.shape[1] * region.cell_size_m / 1000, region.dem.shape[0] * region.cell_size_m / 1000, 0]
 
     im0 = axes[0, 0].imshow(region.dem, cmap="terrain", extent=extent)
     axes[0, 0].contour(region.river_mask, levels=[0.5], colors="navy", linewidths=0.7, extent=extent)
-    axes[0, 0].set_title("Terrain and river network")
-    fig.colorbar(im0, ax=axes[0, 0], label="Elevation (m)")
+    axes[0, 0].set_title("地形与河网")
+    fig.colorbar(im0, ax=axes[0, 0], label="高程（m）")
 
     im1 = axes[0, 1].imshow(rainfall.rainfall_mm, cmap="Blues", extent=extent)
-    axes[0, 1].set_title("Simulated rainfall")
-    fig.colorbar(im1, ax=axes[0, 1], label="Rainfall (mm)")
+    axes[0, 1].set_title("模拟降雨")
+    fig.colorbar(im1, ax=axes[0, 1], label="降雨量（mm）")
 
     im2 = axes[0, 2].imshow(region.hand_m, cmap="viridis", extent=extent)
     axes[0, 2].contour(region.river_mask, levels=[0.5], colors="white", linewidths=0.7, extent=extent)
-    axes[0, 2].set_title("HAND-like relative elevation")
-    fig.colorbar(im2, ax=axes[0, 2], label="HAND (m)")
+    axes[0, 2].set_title("HAND 相对高程")
+    fig.colorbar(im2, ax=axes[0, 2], label="HAND（m）")
 
     depth_masked = np.ma.masked_where(flood.depth_m < 0.03, flood.depth_m)
     im3 = axes[1, 0].imshow(depth_masked, cmap="YlGnBu", vmin=0, vmax=max(1.0, flood.depth_m.max()), extent=extent)
     axes[1, 0].contour(region.river_mask, levels=[0.5], colors="navy", linewidths=0.6, extent=extent)
-    axes[1, 0].set_title("Flood depth")
-    fig.colorbar(im3, ax=axes[1, 0], label="Depth (m)")
+    axes[1, 0].set_title("洪水水深")
+    fig.colorbar(im3, ax=axes[1, 0], label="水深（m）")
 
     im4 = axes[1, 1].imshow(flood.hazard_index, cmap="magma_r", vmin=0, vmax=1, extent=extent)
-    axes[1, 1].set_title("Integrated hazard index")
+    axes[1, 1].set_title("综合危险度指数")
     fig.colorbar(im4, ax=axes[1, 1], label="0-1")
 
     axes[1, 2].imshow(flood.depth_m, cmap="Greys", alpha=0.25, extent=extent)
-    _plot_points(axes[1, 2], region.depots, "depot_id", marker="s", color="#1f77b4", label="Depot")
-    _plot_points(axes[1, 2], region.shelters, "shelter_id", marker="^", color="#2ca02c", label="Shelter")
+    _plot_points(axes[1, 2], region.depots, "depot_id", marker="s", color="#1f77b4", label="应急仓库")
+    _plot_points(axes[1, 2], region.shelters, "shelter_id", marker="^", color="#2ca02c", label="避难所")
     if not impact.zones.empty:
         top = impact.zones.head(8)
-        axes[1, 2].scatter(top["x_m"] / 1000, top["y_m"] / 1000, s=70 + top["priority_score"] * 160, c="#d62728", alpha=0.75, label="Priority zone")
+        axes[1, 2].scatter(top["x_m"] / 1000, top["y_m"] / 1000, s=70 + top["priority_score"] * 160, c="#d62728", alpha=0.75, label="重点风险区")
         for _, row in top.head(5).iterrows():
             axes[1, 2].text(row["x_m"] / 1000, row["y_m"] / 1000, row["zone_id"], fontsize=8, color="black")
-    axes[1, 2].set_title("Decision-support targets")
+    axes[1, 2].set_title("决策支持目标")
     axes[1, 2].legend(loc="upper right", fontsize=8)
 
     for ax in axes.ravel():
-        ax.set_xlabel("X (km)")
-        ax.set_ylabel("Y (km)")
+        ax.set_xlabel("X（km）")
+        ax.set_ylabel("Y（km）")
 
-    fig.suptitle(f"{region.name} - {rainfall.scenario} rainfall scenario", fontsize=14)
+    scenario_label = SCENARIO_LABELS.get(rainfall.scenario, rainfall.scenario)
+    region_label = "示例流域" if region.name == "Sample Basin" else region.name
+    fig.suptitle(f"{region_label} - {scenario_label}情景", fontsize=14)
     fig.savefig(output_path, dpi=180)
     plt.close(fig)
 
 
-def _plot_points(ax: plt.Axes, data: pd.DataFrame, id_col: str, marker: str, color: str, label: str) -> None:
+def _plot_points(ax: Axes, data: pd.DataFrame, id_col: str, marker: str, color: str, label: str) -> None:
     if data.empty:
         return
     ax.scatter(data["x_m"] / 1000, data["y_m"] / 1000, marker=marker, s=70, color=color, edgecolor="white", label=label)
